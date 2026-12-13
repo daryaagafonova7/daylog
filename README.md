@@ -70,6 +70,30 @@ pnpm test:watch  # режим наблюдения
 
 Тесты не обращаются к настоящему Supabase, не требуют ключей, сети и `.env.local`.
 
+## Smoke-тест (Playwright, против опубликованного сайта)
+
+Отдельно от `pnpm test` — один e2e-тест в `tests/smoke/smoke.spec.js`: открывает сайт, входит тестовым аккаунтом, заполняет запись «Сегодня», выбирает стикер, сохраняет, обновляет страницу и убеждается, что запись осталась, затем выходит. Данные входа берутся только из окружения и не записываются в код/логи.
+
+Локально (сначала установите Chromium: `pnpm exec playwright install chromium`):
+
+```bash
+SMOKE_BASE_URL=https://daryaagafonova7.github.io/daylog/ \
+SMOKE_TEST_EMAIL=… \
+SMOKE_TEST_PASSWORD=… \
+pnpm test:smoke
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:SMOKE_BASE_URL = 'https://daryaagafonova7.github.io/daylog/'
+$env:SMOKE_TEST_EMAIL = '…'
+$env:SMOKE_TEST_PASSWORD = '…'
+pnpm test:smoke
+```
+
+Без заданных переменных тест просто пропускается. В CI job `Smoke (Playwright)` идёт после публикации, с `SMOKE_BASE_URL` из deploy и секретами `SMOKE_TEST_EMAIL` / `SMOKE_TEST_PASSWORD` только на шаге запуска теста.
+
 ## Сборка
 
 ```bash

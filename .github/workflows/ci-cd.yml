@@ -103,6 +103,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -110,3 +112,37 @@ jobs:
       - name: Опубликовать
         id: deployment
         uses: actions/deploy-pages@v5
+
+  smoke:
+    name: Smoke (Playwright)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+        # версия берётся из package.json (packageManager: pnpm@11.28.5)
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Установить зависимости
+        run: pnpm install --frozen-lockfile
+
+      - name: Установить Playwright (chromium)
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke-test против опубликованного сайта
+        env:
+          SMOKE_BASE_URL: ${{ needs.deploy.outputs.page_url || 'https://daryaagafonova7.github.io/daylog/' }}
+          SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+        run: pnpm test:smoke
