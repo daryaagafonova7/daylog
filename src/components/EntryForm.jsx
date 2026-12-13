@@ -3,10 +3,15 @@ import { Input } from './ui/input.jsx'
 import { Label } from './ui/label.jsx'
 import { Textarea } from './ui/textarea.jsx'
 import { Button } from './ui/button.jsx'
+import {
+  MAX_DIFFERENCE,
+  MAX_TEXT,
+  isEntryTextValid,
+  normalizeDifference,
+  normalizeEntryText,
+} from '../lib/entryLimits.js'
 import MoodPicker from './MoodPicker.jsx'
 
-const MAX_TEXT = 600
-const MAX_DIFFERENCE = 140
 const SAVE_ERROR = 'Не удалось сохранить изменения. Попробуйте ещё раз.'
 
 export default function EntryForm({
@@ -21,13 +26,13 @@ export default function EntryForm({
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
-  const canSubmit = text.trim().length > 0
+  const canSubmit = isEntryTextValid(text)
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (pending) return
 
-    const cleanText = text.trim()
+    const cleanText = normalizeEntryText(text)
     if (!cleanText) {
       setError('Напишите хотя бы одну фразу о дне')
       return
@@ -37,7 +42,11 @@ export default function EntryForm({
     setPending(true)
     try {
       // Форма закрывается только после ответа сервера.
-      const saved = await onSubmit({ text: cleanText, difference: difference.trim(), mood })
+      const saved = await onSubmit({
+        text: cleanText,
+        difference: normalizeDifference(difference),
+        mood,
+      })
       if (!saved) setError(SAVE_ERROR)
     } catch {
       setError(SAVE_ERROR)

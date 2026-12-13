@@ -1,7 +1,7 @@
 # PRD: Дневник воспоминаний
 
-**Версия:** 1.11 (Supabase: настоящий вход и записи в базе)
-**Статус:** реализована 13.12.2026; ручная проверка по [PLAN-v1.11.md](PLAN-v1.11.md) §11 — за пользователем. Планы: [PLAN-v1.1.md](PLAN-v1.1.md), [PLAN-v1.2.md](PLAN-v1.2.md), [PLAN-v1.3.md](PLAN-v1.3.md), [PLAN-v1.4.md](PLAN-v1.4.md), [PLAN-v1.8.md](PLAN-v1.8.md), [PLAN-v1.11.md](PLAN-v1.11.md)
+**Версия:** 1.12 (локальные тесты Vitest)
+**Статус:** реализована 13.12.2026; ручная проверка по [PLAN-v1.11.md](PLAN-v1.11.md) §11 — за пользователем. Планы: [PLAN-v1.1.md](PLAN-v1.1.md), [PLAN-v1.2.md](PLAN-v1.2.md), [PLAN-v1.3.md](PLAN-v1.3.md), [PLAN-v1.4.md](PLAN-v1.4.md), [PLAN-v1.8.md](PLAN-v1.8.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md)
 **Архитектура:** [ARCHITECTURE.md](ARCHITECTURE.md)
 **Стек:** React 19 + Vite 7 + JavaScript + shadcn/ui (Radix UI, Tailwind CSS 4) + Supabase (Auth, Postgres, RLS)
 **Дата:** 13 декабря 2026
@@ -66,7 +66,7 @@
 
 ## 5. Что не входит в первую версию
 
-Несколько событий в день · время и хронология внутри дня · фото, место, теги · поиск и фильтры · «в этот день раньше» · случайная запись · статистика, счётчики и streak · напоминания и уведомления · календарь-сетка · графики настроения · смена почты и соцвходы · синхронизация между вкладками в реальном времени · экспорт и импорт · PWA и офлайн · тёмная тема · автотесты и CI.
+Несколько событий в день · время и хронология внутри дня · фото, место, теги · поиск и фильтры · «в этот день раньше» · случайная запись · статистика, счётчики и streak · напоминания и уведомления · календарь-сетка · графики настроения · смена почты и соцвходы · синхронизация между вкладками в реальном времени · экспорт и импорт · PWA и офлайн · тёмная тема · Playwright, E2E и CI (локальные тесты Vitest входят в проект).
 
 ## 6. Где хранятся данные
 
@@ -98,16 +98,17 @@
 
 - **Архитектура:** части приложения, модель данных, связи, хранение и ограничения — [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Стек:** React 19 + Vite 7, **JavaScript** (файлы `.jsx`/`.js`), без TypeScript; shadcn/ui поверх Radix UI и Tailwind CSS 4.
-- **Зависимости:** runtime — `react`, `react-dom`, `cn`, `radix-ui`, `class-variance-authority`, `lucide-react`, `shadcn`, `tw-animate-css`, `@supabase/supabase-js`; dev — `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`. Без роутера и date-lib.
+- **Зависимости:** runtime — `react`, `react-dom`, `cn`, `radix-ui`, `class-variance-authority`, `lucide-react`, `shadcn`, `tw-animate-css`, `@supabase/supabase-js`; dev — `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`. Без роутера и date-lib.
 - **Структура:**
-  - `index.html`, `vite.config.js`, `jsconfig.json`, `components.json`, `package.json`, `.env.example`, `supabase/schema.sql`
+  - `index.html`, `vite.config.js`, `vitest.config.js`, `jsconfig.json`, `components.json`, `package.json`, `.env.example`, `supabase/schema.sql`, `test/setup.js`
   - `src/main.jsx`, `src/App.jsx` (проверка сессии, экран восстановления), `src/components/DiaryApp.jsx` (шапка, вкладки, общий стейт)
   - `src/components/TodayTab.jsx`, `HistoryTab.jsx`, `EntryForm.jsx`, `EntryCard.jsx`, `MoodPicker.jsx`, `MoodSticker.jsx`, `ConfirmDialog.jsx`, `StorageNotice.jsx`, `LoginScreen.jsx`, `ResetPasswordScreen.jsx`
   - `src/components/ui/*.jsx` — сгенерированные компоненты shadcn/ui
-  - `src/hooks/useEntries.js`, `src/hooks/useAuth.js`, `src/lib/auth.js`, `src/lib/supabase.js`, `src/lib/entriesApi.js`, `src/lib/profilesApi.js`, `src/lib/demoData.js`, `src/lib/date.js`, `src/lib/utils.js`
+  - `src/hooks/useEntries.js`, `src/hooks/useAuth.js`, `src/lib/auth.js`, `src/lib/authErrors.js`, `src/lib/supabase.js`, `src/lib/entriesApi.js`, `src/lib/profilesApi.js`, `src/lib/demoData.js`, `src/lib/date.js`, `src/lib/entryLimits.js`, `src/lib/utils.js`
+  - `src/lib/date.test.js`, `src/lib/entryLimits.test.js`, `src/lib/authErrors.test.js`, `src/components/EntryForm.test.jsx` — локальные тесты
   - `src/styles.css` — токены DESIGN, Tailwind и кастомные стили стикеров
 - **Состояние:** `useEntries` (загрузка из Supabase, демо, сохранение/удаление после ответа сервера) и `useAuth` (сессия Supabase, `loading`, `recovery`), без стейт-менеджера.
-- **Вход:** Supabase Auth — почта и пароль. `src/lib/auth.js` — тонкая обёртка (`signIn`, `signUp`, `signOut`, `getSession`, `onAuthChange`, `requestPasswordReset`, `updatePassword`) с русскими текстами ошибок; `src/lib/supabase.js` создаёт клиент из `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. Ключи только в `.env.local`.
+- **Вход:** Supabase Auth — почта и пароль. `src/lib/auth.js` — тонкая обёртка (`signIn`, `signUp`, `signOut`, `getSession`, `onAuthChange`, `requestPasswordReset`, `updatePassword`); `src/lib/authErrors.js` — русские тексты ошибок без импорта клиента; `src/lib/supabase.js` создаёт клиент из `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. Ключи только в `.env.local`.
 - **Доступ к данным:** запросы к `public.entries` и `public.profiles` через `entriesApi`/`profilesApi`; RLS ограничивает строки текущим пользователем.
 - **Дата:** хелпер `todayKey()` на базе `Date` с локальными полями; при сохранении ключ вычисляется заново (защита от перехода через полночь).
 - **Валидация:** пустой или пробельный текст не сохраняется, кнопка неактивна; ограничения длины — 600 символов на «Что запомнилось» и 140 на «Чем отличался»; те же ограничения продублированы check-констрейнтами в базе.
@@ -116,7 +117,7 @@
 - **Удаление:** текстовая «Редактировать» и иконка `Trash2` с `aria-label="Удалить"`; диалог подтверждения текстовый.
 - **Окружение:** `.env.local` в корне с `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`; после изменения — перезапуск dev-сервера. `.env.example` — пустой шаблон, `.env` и `*.local` в `.gitignore`.
 - **Запуск:** через встроенный в среду Node — `node ...\pnpm.mjs dev`, адрес `http://127.0.0.1:5173`.
-- **Тесты:** не пишем; проверки — временными CDP-скриптами.
+- **Тесты:** локальные unit/component-тесты на Vitest (`pnpm test`); без настоящего Supabase, ключей и сети. Сейчас покрыты даты, лимиты и нормализация полей формы, перевод ошибок входа и поведение `EntryForm`. Playwright, smoke, RLS и E2E — после публикации по [PLAN-tests.md](PLAN-tests.md).
 
 ## 8. Четыре проверки результата
 
@@ -124,6 +125,8 @@
 2. **Нет дублей и работает правка.** При повторном открытии в тот же день на «Сегодня» сразу видна карточка; «Редактировать» → изменить текст → «Сохранить»; в «Истории» одна запись за эту дату, текст обновлён.
 3. **Демо и очистка.** На новом аккаунте в «Истории» 14 демо-записей за две недели с разными стикерами; после «Очистить всё» лента пуста, и после перезагрузки демо не возвращается (`profiles.demo_seeded = true`).
 4. **Вход, разделение и сброс.** Неверная почта или пароль → ошибка; верная → приложение; `F5` → пользователь остаётся внутри; второй аккаунт не видит записи первого; «Выйти» → экран входа. «Забыл пароль» → письмо → экран «Новый пароль» → новый пароль сохраняется и работает.
+
+Дополнительно `pnpm test` проверяет без Supabase: локальную дату и её границы, пустой/пробельный текст и лимиты 600/140, русские тексты ошибок входа и поведение формы. Полный список — [PLAN-tests.md](PLAN-tests.md).
 
 ## Дополнительные функции (отдельно, в v1 не включаются)
 
@@ -255,3 +258,13 @@
 - Переменные окружения: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` — только в `.env.local`; `.env` и `*.local` в `.gitignore`.
 - В шапке вместо имени пользователя — часть почты до `@`.
 - Проверено автоматизированно: сборка `vite build`; экран входа на 390 px без горизонтального переполнения; переключение режимов «Вход / Регистрация / Восстановление»; локальная проверка адреса почты; реальный отказ Supabase «Неверная почта или пароль»; анонимный доступ к `entries` и `profiles` запрещён (401). Полный сценарий с тестовыми аккаунтами проверяется вручную.
+
+### 13.12.2026 — v1.12: локальные тесты Vitest
+
+- Согласованный план: [PLAN-tests.md](PLAN-tests.md). Реализована первая порция: даты, лимиты и нормализация полей, перевод ошибок входа, поведение `EntryForm`.
+- Добавлены dev-зависимости `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`; скрипты `test` и `test:watch`.
+- Вынесены чистые модули `src/lib/entryLimits.js` (лимиты 600/140, `trim`, проверка непустого текста) и `src/lib/authErrors.js` (`mapAuthError`, `PASSWORD_MIN_LENGTH`). Поведение и тексты не менялись; `auth.js` ре-экспортирует прежний публичный API.
+- 46 проверок в 4 файлах: `src/lib/date.test.js`, `src/lib/entryLimits.test.js`, `src/lib/authErrors.test.js`, `src/components/EntryForm.test.jsx`. Тесты не обращаются к Supabase и не требуют ключей; набор проходит без `.env.local`.
+- Даты дополнительно прогнаны с `TZ=America/New_York` и `TZ=Asia/Vladivostok`.
+- `pnpm build` проходит до и после выносов. Playwright, smoke, RLS и E2E — после публикации по плану.
+- Отдельно исправлен `start-app.cmd`: убраны демо-доступ `demo / demo1234` и жёсткий путь к Node из папки Photoshop; используется `node` из `PATH`.

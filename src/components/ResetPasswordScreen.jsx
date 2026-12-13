@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from './ui/button.jsx'
 import { Input } from './ui/input.jsx'
 import { Label } from './ui/label.jsx'
-import { PASSWORD_MIN_LENGTH } from '../lib/auth.js'
+import { PASSWORD_MIN_LENGTH } from '../lib/authErrors.js'
 
 export default function ResetPasswordScreen({ onSave, onCancel = null, error, onClearError }) {
   const [password, setPassword] = useState('')

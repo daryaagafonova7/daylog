@@ -1,9 +1,9 @@
 # Архитектура: Дневник воспоминаний
 
-**Версия:** 1.2
+**Версия:** 1.3
 **Дата:** 13 декабря 2026
-**Статус:** актуально; описывает фактическую реализацию v1.11: Supabase Auth, Postgres и RLS вместо mock-входа и `localStorage`
-**Связанные документы:** [PRD.md](PRD.md), [DESIGN.md](DESIGN.md), [PLAN-v1.11.md](PLAN-v1.11.md)
+**Статус:** актуально; описывает реализацию v1.11 (Supabase Auth, Postgres и RLS) и локальные тесты Vitest из v1.12
+**Связанные документы:** [PRD.md](PRD.md), [DESIGN.md](DESIGN.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## 2. Стек и точка входа
 
-**Стек:** React 19, Vite 7, JavaScript (`.jsx`/`.js`), shadcn/ui, Radix UI, Tailwind CSS 4, `@supabase/supabase-js` 2.x.
+**Стек:** React 19, Vite 7, JavaScript (`.jsx`/`.js`), shadcn/ui, Radix UI, Tailwind CSS 4, `@supabase/supabase-js` 2.x; тесты — Vitest, jsdom и Testing Library.
 
 Цепочка запуска:
 
@@ -65,6 +65,9 @@ index.html
 | Запросы к базе | `src/lib/entriesApi.js`, `src/lib/profilesApi.js` | CRUD `entries`, флаг `demo_seeded`, маппинг snake_case ↔ camelCase |
 | Схема базы | `supabase/schema.sql` | Таблицы, триггеры, RLS, права ролей |
 | Дата | `src/lib/date.js` | Локальная дата `YYYY-MM-DD`, форматирование, «завтра» |
+| Лимиты полей | `src/lib/entryLimits.js` | Константы 600/140, `trim` и проверка непустого текста |
+| Ошибки Auth | `src/lib/authErrors.js` | Русские тексты ошибок Supabase Auth без импорта клиента |
+| Тесты | `src/**/*.test.js(x)`, `vitest.config.js`, `test/setup.js` | Локальные unit/component-проверки без Supabase и ключей |
 | Демо | `src/lib/demoData.js` | 14 демо-записей для массовой вставки |
 | UI-кит | `src/components/ui/*.jsx` | Сгенерированные компоненты shadcn/ui |
 | Стили | `src/styles.css` | Токены DESIGN, Tailwind, стикеры, карточки, свечение |
@@ -359,7 +362,7 @@ grant select, update on public.profiles to authenticated;
 - Состояние правки, диалогов и черновика не сохраняется между перезагрузками.
 - Обе вкладки всегда смонтированы; неактивная скрыта, поэтому черновик переживает переключение вкладок.
 - Дата обновляется раз в 30 секунд; в фоновой вкладке таймер может замедляться.
-- Нет роутера и автотестов; проверки — ручные и временными CDP-скриптами.
+- Роутера нет. Есть локальные unit/component-тесты Vitest (`pnpm test`) без настоящего Supabase и ключей; Playwright, smoke, E2E и RLS-проверки — после публикации по [PLAN-tests.md](PLAN-tests.md).
 - Бандл вырос из-за `@supabase/supabase-js` (около 630 кБ минифицированного); код-сплиттинга пока нет.
 
 ---
@@ -373,7 +376,7 @@ grant select, update on public.profiles to authenticated;
 - Свой SMTP и включение подтверждения почты.
 - Realtime-подписка на `entries` для синхронизации вкладок.
 - Экспорт и импорт JSON.
-- Тесты: unit для маппинга `entriesApi` и e2e основного сценария.
+- Тесты: unit для маппинга `entriesApi`, хуков `useEntries`/`useAuth` и экранов входа; E2E основного сценария на Playwright — после публикации.
 - Аудит доступности: контраст акцентного текста, фокус, клавиатурная навигация.
 - Error boundary, чтобы ошибка рендера не ломала всё приложение.
 

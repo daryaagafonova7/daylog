@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from './ui/button.jsx'
 import { Input } from './ui/input.jsx'
 import { Label } from './ui/label.jsx'
-import { PASSWORD_MIN_LENGTH } from '../lib/auth.js'
+import { PASSWORD_MIN_LENGTH } from '../lib/authErrors.js'
 import { supabaseConfigError } from '../lib/supabase.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
