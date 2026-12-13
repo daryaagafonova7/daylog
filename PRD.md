@@ -1,7 +1,7 @@
 # PRD: Дневник воспоминаний
 
-**Версия:** 1.12 (локальные тесты Vitest)
-**Статус:** реализована 13.12.2026; ручная проверка по [PLAN-v1.11.md](PLAN-v1.11.md) §11 — за пользователем. Планы: [PLAN-v1.1.md](PLAN-v1.1.md), [PLAN-v1.2.md](PLAN-v1.2.md), [PLAN-v1.3.md](PLAN-v1.3.md), [PLAN-v1.4.md](PLAN-v1.4.md), [PLAN-v1.8.md](PLAN-v1.8.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md)
+**Версия:** 1.13 (CI и публикация на GitHub Pages)
+**Статус:** реализована 13.12.2026; ручная проверка по [PLAN-v1.11.md](PLAN-v1.11.md) §11 — за пользователем. Планы: [PLAN-v1.1.md](PLAN-v1.1.md), [PLAN-v1.2.md](PLAN-v1.2.md), [PLAN-v1.3.md](PLAN-v1.3.md), [PLAN-v1.4.md](PLAN-v1.4.md), [PLAN-v1.8.md](PLAN-v1.8.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md), [PLAN-deploy.md](PLAN-deploy.md)
 **Архитектура:** [ARCHITECTURE.md](ARCHITECTURE.md)
 **Стек:** React 19 + Vite 7 + JavaScript + shadcn/ui (Radix UI, Tailwind CSS 4) + Supabase (Auth, Postgres, RLS)
 **Дата:** 13 декабря 2026
@@ -66,7 +66,7 @@
 
 ## 5. Что не входит в первую версию
 
-Несколько событий в день · время и хронология внутри дня · фото, место, теги · поиск и фильтры · «в этот день раньше» · случайная запись · статистика, счётчики и streak · напоминания и уведомления · календарь-сетка · графики настроения · смена почты и соцвходы · синхронизация между вкладками в реальном времени · экспорт и импорт · PWA и офлайн · тёмная тема · Playwright, E2E и CI (локальные тесты Vitest входят в проект).
+Несколько событий в день · время и хронология внутри дня · фото, место, теги · поиск и фильтры · «в этот день раньше» · случайная запись · статистика, счётчики и streak · напоминания и уведомления · календарь-сетка · графики настроения · смена почты и соцвходы · синхронизация между вкладками в реальном времени · экспорт и импорт · PWA и офлайн · тёмная тема · Playwright и E2E (локальные тесты Vitest, CI и публикация на GitHub Pages входят в проект).
 
 ## 6. Где хранятся данные
 
@@ -91,7 +91,7 @@
 - Уникальность `(user_id, date)` — правило «одна запись на календарный день у пользователя» на уровне базы; сохранение — upsert по этой паре.
 - Дата — по локальному календарю (не UTC), форматирование через `Intl.DateTimeFormat('ru-RU')`.
 - Демо-записи вставляются новому аккаунту один раз; флаг `profiles.demo_seeded` не даёт им вернуться после «Очистить всё».
-- Ключи Supabase лежат только в `.env.local` (в git не попадает); в клиенте используется публичный publishable-ключ, защита данных — в RLS.
+- Для локальной разработки ключи Supabase лежат в `.env.local` (в git не попадает); для сборки на GitHub — в repository Variables `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. В клиенте используется только публичный publishable-ключ, защита данных — в RLS; `service_role`/`secret` не используется.
 - Ограничения: нет офлайна и синхронизации между вкладками в реальном времени; данные доступны на любом устройстве после входа в тот же аккаунт.
 
 ## 7. Технические решения
@@ -100,7 +100,8 @@
 - **Стек:** React 19 + Vite 7, **JavaScript** (файлы `.jsx`/`.js`), без TypeScript; shadcn/ui поверх Radix UI и Tailwind CSS 4.
 - **Зависимости:** runtime — `react`, `react-dom`, `cn`, `radix-ui`, `class-variance-authority`, `lucide-react`, `shadcn`, `tw-animate-css`, `@supabase/supabase-js`; dev — `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`. Без роутера и date-lib.
 - **Структура:**
-  - `index.html`, `vite.config.js`, `vitest.config.js`, `jsconfig.json`, `components.json`, `package.json`, `.env.example`, `supabase/schema.sql`, `test/setup.js`
+  - `index.html`, `vite.config.js`, `vitest.config.js`, `jsconfig.json`, `components.json`, `package.json`, `.env.example`, `supabase/schema.sql`, `test/setup.js`, `README.md`, `PLAN-deploy.md`
+  - `.github/workflows/ci-cd.yml` — тесты и сборка в pull request, публикация на GitHub Pages после push в `main`
   - `src/main.jsx`, `src/App.jsx` (проверка сессии, экран восстановления), `src/components/DiaryApp.jsx` (шапка, вкладки, общий стейт)
   - `src/components/TodayTab.jsx`, `HistoryTab.jsx`, `EntryForm.jsx`, `EntryCard.jsx`, `MoodPicker.jsx`, `MoodSticker.jsx`, `ConfirmDialog.jsx`, `StorageNotice.jsx`, `LoginScreen.jsx`, `ResetPasswordScreen.jsx`
   - `src/components/ui/*.jsx` — сгенерированные компоненты shadcn/ui
@@ -108,16 +109,18 @@
   - `src/lib/date.test.js`, `src/lib/entryLimits.test.js`, `src/lib/authErrors.test.js`, `src/components/EntryForm.test.jsx` — локальные тесты
   - `src/styles.css` — токены DESIGN, Tailwind и кастомные стили стикеров
 - **Состояние:** `useEntries` (загрузка из Supabase, демо, сохранение/удаление после ответа сервера) и `useAuth` (сессия Supabase, `loading`, `recovery`), без стейт-менеджера.
-- **Вход:** Supabase Auth — почта и пароль. `src/lib/auth.js` — тонкая обёртка (`signIn`, `signUp`, `signOut`, `getSession`, `onAuthChange`, `requestPasswordReset`, `updatePassword`); `src/lib/authErrors.js` — русские тексты ошибок без импорта клиента; `src/lib/supabase.js` создаёт клиент из `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. Ключи только в `.env.local`.
+- **Вход:** Supabase Auth — почта и пароль. `src/lib/auth.js` — тонкая обёртка (`signIn`, `signUp`, `signOut`, `getSession`, `onAuthChange`, `requestPasswordReset`, `updatePassword`); `src/lib/authErrors.js` — русские тексты ошибок без импорта клиента; `src/lib/supabase.js` создаёт клиент из `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. Локально ключи только в `.env.local`; при сборке на GitHub — в repository Variables.
 - **Доступ к данным:** запросы к `public.entries` и `public.profiles` через `entriesApi`/`profilesApi`; RLS ограничивает строки текущим пользователем.
 - **Дата:** хелпер `todayKey()` на базе `Date` с локальными полями; при сохранении ключ вычисляется заново (защита от перехода через полночь).
 - **Валидация:** пустой или пробельный текст не сохраняется, кнопка неактивна; ограничения длины — 600 символов на «Что запомнилось» и 140 на «Чем отличался»; те же ограничения продублированы check-констрейнтами в базе.
 - **Стикеры:** `ToggleGroup` из shadcn/ui; форма — SVG-звезда со сплошной насыщенной заливкой, без градиента, обводки и символов; цвета, размеры и подписи — по DESIGN.md; состояние хранится в `mood` (`good | ok | hard | null`).
 - **Свечение:** декоративный полукруг вверху, absolute, не перехватывает клики, прокручивается со страницей.
 - **Удаление:** текстовая «Редактировать» и иконка `Trash2` с `aria-label="Удалить"`; диалог подтверждения текстовый.
-- **Окружение:** `.env.local` в корне с `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`; после изменения — перезапуск dev-сервера. `.env.example` — пустой шаблон, `.env` и `*.local` в `.gitignore`.
+- **Окружение:** `.env.local` в корне с `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`; после изменения — перезапуск dev-сервера. `.env.example` — пустой шаблон, `.env` и `*.local` в `.gitignore`. В GitHub Actions те же значения передаются из repository Variables.
 - **Запуск:** через встроенный в среду Node — `node ...\pnpm.mjs dev`, адрес `http://127.0.0.1:5173`.
 - **Тесты:** локальные unit/component-тесты на Vitest (`pnpm test`); без настоящего Supabase, ключей и сети. Сейчас покрыты даты, лимиты и нормализация полей формы, перевод ошибок входа и поведение `EntryForm`. Playwright, smoke, RLS и E2E — после публикации по [PLAN-tests.md](PLAN-tests.md).
+- **CI:** GitHub Actions `.github/workflows/ci-cd.yml`; в pull request в `main` выполняются `pnpm test` и `pnpm build`, публикация на GitHub Pages в pull request не выполняется.
+- **Публикация:** push/merge в `main` после успешных тестов и сборки выкладывает `dist/` на GitHub Pages: https://daryaagafonova7.github.io/daylog/. В CI задаётся `DAYLOG_BASE=/daylog/`, локально `base` остаётся `/`. Папка сборки — `dist/`.
 
 ## 8. Четыре проверки результата
 
@@ -126,7 +129,7 @@
 3. **Демо и очистка.** На новом аккаунте в «Истории» 14 демо-записей за две недели с разными стикерами; после «Очистить всё» лента пуста, и после перезагрузки демо не возвращается (`profiles.demo_seeded = true`).
 4. **Вход, разделение и сброс.** Неверная почта или пароль → ошибка; верная → приложение; `F5` → пользователь остаётся внутри; второй аккаунт не видит записи первого; «Выйти» → экран входа. «Забыл пароль» → письмо → экран «Новый пароль» → новый пароль сохраняется и работает.
 
-Дополнительно `pnpm test` проверяет без Supabase: локальную дату и её границы, пустой/пробельный текст и лимиты 600/140, русские тексты ошибок входа и поведение формы. Полный список — [PLAN-tests.md](PLAN-tests.md).
+Дополнительно `pnpm test` проверяет без Supabase: локальную дату и её границы, пустой/пробельный текст и лимиты 600/140, русские тексты ошибок входа и поведение формы. Полный список — [PLAN-tests.md](PLAN-tests.md). Те же тесты и сборка выполняются в pull request на GitHub; публикация на Pages идёт только после них.
 
 ## Дополнительные функции (отдельно, в v1 не включаются)
 
@@ -268,3 +271,14 @@
 - Даты дополнительно прогнаны с `TZ=America/New_York` и `TZ=Asia/Vladivostok`.
 - `pnpm build` проходит до и после выносов. Playwright, smoke, RLS и E2E — после публикации по плану.
 - Отдельно исправлен `start-app.cmd`: убраны демо-доступ `demo / demo1234` и жёсткий путь к Node из папки Photoshop; используется `node` из `PATH`.
+
+### 13.12.2026 — v1.13: CI и публикация на GitHub Pages
+
+- Согласованный план: [PLAN-deploy.md](PLAN-deploy.md). Статус: код и workflow реализованы; настройки GitHub и Supabase — за пользователем, push — за пользователем.
+- Добавлен `.github/workflows/ci-cd.yml`: в pull request в `main` выполняются `Тесты (Vitest)` и `Сборка`; при push в `main` после них job `Публикация` выкладывает `dist/` на GitHub Pages. Папка сборки не менялась — `dist/`.
+- `vite.config.js` получил `base` из `DAYLOG_BASE`: локально `/`, в CI `/daylog/`; ресурсы на Pages собираются как `/daylog/assets/...`.
+- Ссылка сброса пароля строится от `import.meta.env.BASE_URL`: локально ведёт на `http://127.0.0.1:5173/`, на Pages — на `https://daryaagafonova7.github.io/daylog/`.
+- `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` в CI передаются из repository Variables GitHub Actions; используется только publishable/anon-ключ.
+- Добавлены `README.md` (запуск, `.env.local`, тесты, сборка, публикация) и `PLAN-deploy.md`.
+- Функции, тексты, сценарий, данные и интерфейс не менялись. Локальные адреса и `start-app.cmd` продолжат работать.
+- Проверки: `pnpm test` — 46/46; `pnpm build` с `DAYLOG_BASE=/daylog/` — в `dist/index.html` пути `/daylog/assets/...`.

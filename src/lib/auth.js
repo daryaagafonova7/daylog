@@ -97,7 +97,8 @@ export async function requestPasswordReset(email) {
   if (!supabase) return { error: supabaseConfigError }
 
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
-    redirectTo: window.location.origin,
+    // BASE_URL учитывает подпапку GitHub Pages: /daylog/.
+    redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href,
   })
 
   if (error) return { error: mapAuthError(error) }
