@@ -208,14 +208,53 @@
   line-height: 1.4;
 }
 
-.auth-hint {
-  margin: 16px 0 0;
-  padding-top: 16px;
-  border-top: 1px dashed var(--color-border);
+.auth-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.auth-link-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.auth-link {
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-link:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.auth-note {
+  margin: 0 0 12px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.field__hint {
+  margin: 6px 0 0;
   color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.4;
-  text-align: center;
 }
 
 .tabs-list {

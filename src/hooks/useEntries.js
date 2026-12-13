@@ -1,124 +1,131 @@
 import { useCallback, useEffect, useState } from 'react'
 import { buildDemoEntries } from '../lib/demoData.js'
-import { hasSeeded, loadEntries, markSeeded, writeEntries } from '../lib/storage.js'
+import {
+  deleteAllEntries,
+  deleteEntry as deleteEntryRequest,
+  fetchEntries,
+  saveEntry,
+  seedDemoEntries,
+} from '../lib/entriesApi.js'
+import { getProfile, markDemoSeeded } from '../lib/profilesApi.js'
 
-function createId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `entry-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-}
+export function useEntries(userId) {
+  const [entries, setEntries] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [saveError, setSaveError] = useState(null)
 
-function loadInitialState() {
-  const loaded = loadEntries()
-
-  // Хранилище не прочиталось: работаем в памяти, демо не подсеваем.
-  if (loaded.issue === 'unavailable') {
-    return {
-      entries: [],
-      loadIssue: loaded.issue,
-      backupSaved: false,
-      writeFailed: false,
-    }
-  }
-
-  // Данные были, но повреждены: они уже сохранены в резервную копию.
-  if (loaded.issue === 'corrupt') {
-    return {
-      entries: [],
-      loadIssue: loaded.issue,
-      backupSaved: loaded.backupSaved,
-      writeFailed: false,
-    }
-  }
-
-  // Данных ещё не было — обычный первый запуск.
-  if (loaded.entries === null) {
-    if (hasSeeded()) {
-      const saved = writeEntries([])
-      return { entries: [], loadIssue: null, backupSaved: false, writeFailed: !saved }
-    }
-
-    const demo = buildDemoEntries()
-    const saved = writeEntries(demo)
-    if (saved) markSeeded()
-    return { entries: demo, loadIssue: null, backupSaved: false, writeFailed: !saved }
-  }
-
-  return {
-    entries: loaded.entries,
-    loadIssue: null,
-    backupSaved: false,
-    writeFailed: false,
-  }
-}
-
-export function useEntries() {
-  const [initial] = useState(loadInitialState)
-  const [entries, setEntries] = useState(initial.entries)
-  const [writeFailed, setWriteFailed] = useState(initial.writeFailed)
-
+  // Источник истины — база. При входе читаем записи и, если нужно, подсеваем демо.
   useEffect(() => {
-    setWriteFailed(!writeEntries(entries))
-  }, [entries])
+    if (!userId) return undefined
 
-  const upsertEntry = useCallback(({ date, text, difference, mood }) => {
-    setEntries((previous) => {
-      const now = new Date().toISOString()
-      const cleanText = text.trim()
-      const cleanDifference = (difference ?? '').trim()
-      const cleanMood = mood ?? null
-      const index = previous.findIndex((entry) => entry.date === date)
+    let active = true
 
-      if (index === -1) {
-        return [
-          ...previous,
-          {
-            id: createId(),
-            date,
-            text: cleanText,
-            difference: cleanDifference,
-            mood: cleanMood,
-            createdAt: now,
-            updatedAt: now,
-          },
-        ]
+    async function load() {
+      setLoading(true)
+      setLoadError(null)
+
+      const loaded = await fetchEntries(userId)
+      if (!active) return
+
+      if (loaded.error) {
+        setLoadError(loaded.error)
+        setLoading(false)
+        return
       }
 
-      const next = [...previous]
-      next[index] = {
-        ...next[index],
-        text: cleanText,
-        difference: cleanDifference,
-        mood: cleanMood,
-        updatedAt: now,
+      let nextEntries = loaded.entries
+
+      const profile = await getProfile(userId)
+      if (!active) return
+
+      if (!profile.error && !profile.demoSeeded) {
+        const seeded = await seedDemoEntries(userId, buildDemoEntries())
+        if (!active) return
+
+        if (seeded.error) {
+          setSaveError(seeded.error)
+        } else {
+          await markDemoSeeded(userId)
+          if (!active) return
+
+          const reloaded = await fetchEntries(userId)
+          if (active && !reloaded.error) nextEntries = reloaded.entries
+        }
       }
-      return next
-    })
-  }, [])
 
-  const clearAll = useCallback(() => {
-    markSeeded()
-    setEntries([])
-  }, [])
+      if (!active) return
+      setEntries(nextEntries)
+      setLoading(false)
+    }
 
-  const deleteEntry = useCallback((id) => {
+    load()
+
+    return () => {
+      active = false
+    }
+  }, [userId])
+
+  // Успех — только после ответа сервера: состояние меняем по возвращённой строке.
+  const upsertEntry = useCallback(
+    async ({ date, text, difference, mood }) => {
+      if (!userId) return false
+
+      const saved = await saveEntry(userId, { date, text, difference, mood })
+      if (saved.error) {
+        setSaveError(saved.error)
+        return false
+      }
+
+      setSaveError(null)
+      setEntries((previous) => {
+        const index = previous.findIndex((entry) => entry.date === date)
+        if (index === -1) return [...previous, saved.entry]
+
+        const next = [...previous]
+        next[index] = saved.entry
+        return next
+      })
+      return true
+    },
+    [userId],
+  )
+
+  const deleteEntry = useCallback(async (id) => {
+    const result = await deleteEntryRequest(id)
+    if (result.error) {
+      setSaveError(result.error)
+      return false
+    }
+
+    setSaveError(null)
     setEntries((previous) => previous.filter((entry) => entry.id !== id))
+    return true
   }, [])
 
-  const storageNotice =
-    initial.loadIssue === 'unavailable' || writeFailed
-      ? 'unavailable'
-      : initial.loadIssue === 'corrupt'
-        ? 'corrupt'
-        : null
+  const clearAll = useCallback(async () => {
+    if (!userId) return false
+
+    const result = await deleteAllEntries(userId)
+    if (result.error) {
+      setSaveError(result.error)
+      return false
+    }
+
+    // Флаг защищает от повторного появления демо после очистки.
+    await markDemoSeeded(userId)
+    setSaveError(null)
+    setEntries([])
+    return true
+  }, [userId])
 
   return {
     entries,
+    loading,
+    loadError,
+    saveError,
     upsertEntry,
     deleteEntry,
     clearAll,
-    storageNotice,
-    backupSaved: initial.backupSaved,
   }
 }

@@ -11,7 +11,14 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import EntryCard from './EntryCard.jsx'
 import EntryForm from './EntryForm.jsx'
 
-export default function HistoryTab({ entries, onSave, onDeleteEntry, onClearAll, onGoToToday }) {
+export default function HistoryTab({
+  entries,
+  loading = false,
+  onSave,
+  onDeleteEntry,
+  onClearAll,
+  onGoToToday,
+}) {
   const [editingId, setEditingId] = useState(null)
   const [deletingEntry, setDeletingEntry] = useState(null)
   const [isConfirmingClear, setIsConfirmingClear] = useState(false)
@@ -21,9 +28,10 @@ export default function HistoryTab({ entries, onSave, onDeleteEntry, onClearAll,
     [entries],
   )
 
-  function handleSubmit(entry, values) {
-    onSave({ ...values, date: entry.date })
-    setEditingId(null)
+  async function handleSubmit(entry, values) {
+    const saved = await onSave({ ...values, date: entry.date })
+    if (saved) setEditingId(null)
+    return saved
   }
 
   const clearMessage = `Всего записей: ${sortedEntries.length}. Демо-записи и всё, что вы написали, будут удалены. Отменить это действие нельзя.`
@@ -65,7 +73,7 @@ export default function HistoryTab({ entries, onSave, onDeleteEntry, onClearAll,
         ) : null}
       </div>
 
-      {sortedEntries.length === 0 ? (
+      {loading ? null : sortedEntries.length === 0 ? (
         <div className="empty-state">
           <p className="empty-state__title">Пока пусто</p>
           <p className="empty-state__text">
@@ -108,9 +116,9 @@ export default function HistoryTab({ entries, onSave, onDeleteEntry, onClearAll,
           title="Очистить все записи?"
           message={clearMessage}
           confirmLabel="Очистить"
-          onConfirm={() => {
-            onClearAll()
-            setEditingId(null)
+          onConfirm={async () => {
+            const cleared = await onClearAll()
+            if (cleared) setEditingId(null)
             setIsConfirmingClear(false)
           }}
           onCancel={() => setIsConfirmingClear(false)}
@@ -122,9 +130,9 @@ export default function HistoryTab({ entries, onSave, onDeleteEntry, onClearAll,
           title="Удалить запись?"
           message={`Запись от ${formatShortDate(deletingEntry.date)} будет удалена. Восстановить её будет нельзя.`}
           confirmLabel="Удалить"
-          onConfirm={() => {
-            onDeleteEntry(deletingEntry.id)
-            if (editingId === deletingEntry.id) setEditingId(null)
+          onConfirm={async () => {
+            const deleted = await onDeleteEntry(deletingEntry.id)
+            if (deleted && editingId === deletingEntry.id) setEditingId(null)
             setDeletingEntry(null)
           }}
           onCancel={() => setDeletingEntry(null)}

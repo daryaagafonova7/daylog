@@ -73,19 +73,13 @@ const DEMO_DAYS = [
   },
 ]
 
+/** Данные для массовой вставки: id и даты создания задаёт база. */
 export function buildDemoEntries() {
   const today = todayKey()
-  return DEMO_DAYS.map((day, index) => {
-    const date = addDays(today, -(index + 1))
-    const createdAt = new Date(`${date}T20:00:00`).toISOString()
-    return {
-      id: `demo-${index + 1}`,
-      date,
-      text: day.text,
-      difference: day.difference,
-      mood: day.mood,
-      createdAt,
-      updatedAt: createdAt,
-    }
-  })
+  return DEMO_DAYS.map((day, index) => ({
+    date: addDays(today, -(index + 1)),
+    text: day.text,
+    difference: day.difference,
+    mood: day.mood,
+  }))
 }

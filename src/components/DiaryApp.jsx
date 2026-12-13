@@ -6,8 +6,15 @@ import StorageNotice from './StorageNotice.jsx'
 import TodayTab from './TodayTab.jsx'
 import { useEntries } from '../hooks/useEntries.js'
 
-export default function DiaryApp({ user, sessionSaved, onLogout }) {
-  const { entries, upsertEntry, deleteEntry, clearAll, storageNotice, backupSaved } = useEntries()
+/** В шапке — часть почты до @: длинный адрес не ломает строку на 320 px. */
+function displayName(user) {
+  const email = typeof user?.email === 'string' ? user.email : ''
+  return email.includes('@') ? email.slice(0, email.indexOf('@')) : email
+}
+
+export default function DiaryApp({ user, onLogout }) {
+  const { entries, loading, loadError, saveError, upsertEntry, deleteEntry, clearAll } =
+    useEntries(user.id)
   const [today, setToday] = useState(todayKey)
   const [tab, setTab] = useState('today')
 
@@ -29,7 +36,7 @@ export default function DiaryApp({ user, sessionSaved, onLogout }) {
         <div className="app-header__top">
           <p className="app-kicker">Дневник воспоминаний</p>
           <div className="app-user">
-            <span className="app-user__name">{user.username}</span>
+            <span className="app-user__name">{displayName(user)}</span>
             <button type="button" className="app-user__logout" onClick={onLogout}>
               Выйти
             </button>
@@ -37,11 +44,7 @@ export default function DiaryApp({ user, sessionSaved, onLogout }) {
         </div>
       </header>
 
-      <StorageNotice
-        notice={storageNotice}
-        backupSaved={backupSaved}
-        sessionSaved={sessionSaved}
-      />
+      <StorageNotice loadError={loadError} saveError={saveError} />
 
       <Tabs value={tab} onValueChange={setTab} className="gap-6" aria-label="Разделы дневника">
         <TabsList className="tabs-list">
@@ -63,6 +66,7 @@ export default function DiaryApp({ user, sessionSaved, onLogout }) {
             entry={todayEntry}
             tomorrow={tomorrow}
             tomorrowEntry={tomorrowEntry}
+            loading={loading}
             onSave={upsertEntry}
             onDeleteEntry={deleteEntry}
           />
@@ -75,6 +79,7 @@ export default function DiaryApp({ user, sessionSaved, onLogout }) {
         >
           <HistoryTab
             entries={entries}
+            loading={loading}
             onSave={upsertEntry}
             onDeleteEntry={deleteEntry}
             onClearAll={clearAll}

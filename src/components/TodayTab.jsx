@@ -4,16 +4,25 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import EntryCard from './EntryCard.jsx'
 import EntryForm from './EntryForm.jsx'
 
-export default function TodayTab({ today, entry, tomorrow, tomorrowEntry, onSave, onDeleteEntry }) {
+export default function TodayTab({
+  today,
+  entry,
+  tomorrow,
+  tomorrowEntry,
+  loading = false,
+  onSave,
+  onDeleteEntry,
+}) {
   const [isEditing, setIsEditing] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   const showForm = !entry || isEditing
 
-  function handleSubmit(values) {
+  async function handleSubmit(values) {
     // Ключ пересчитывается в момент сохранения: если полночь прошла,
     // запись не «прилипнет» к вчерашнему дню.
-    onSave({ ...values, date: todayKey() })
-    setIsEditing(false)
+    const saved = await onSave({ ...values, date: todayKey() })
+    if (saved) setIsEditing(false)
+    return saved
   }
 
   return (
@@ -22,7 +31,7 @@ export default function TodayTab({ today, entry, tomorrow, tomorrowEntry, onSave
         {formatLongDate(today)}
       </h1>
 
-      {showForm ? (
+      {loading ? null : showForm ? (
         <EntryForm
           key={entry ? `${entry.id}-edit` : 'new'}
           initialEntry={entry}
@@ -38,7 +47,7 @@ export default function TodayTab({ today, entry, tomorrow, tomorrowEntry, onSave
         />
       )}
 
-      {!showForm && !tomorrowEntry ? (
+      {!loading && !showForm && !tomorrowEntry ? (
         <div className="tomorrow-hint" role="note">
           <p className="tomorrow-hint__date">{formatLongDate(tomorrow)}</p>
           <p className="tomorrow-hint__label">Заходи завтра</p>
@@ -50,9 +59,9 @@ export default function TodayTab({ today, entry, tomorrow, tomorrowEntry, onSave
           title="Удалить запись?"
           message="Запись за сегодня будет удалена. Восстановить её будет нельзя."
           confirmLabel="Удалить"
-          onConfirm={() => {
-            onDeleteEntry(entry.id)
-            setIsEditing(false)
+          onConfirm={async () => {
+            const deleted = await onDeleteEntry(entry.id)
+            if (deleted) setIsEditing(false)
             setIsConfirmingDelete(false)
           }}
           onCancel={() => setIsConfirmingDelete(false)}

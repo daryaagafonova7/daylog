@@ -7,6 +7,7 @@ import MoodPicker from './MoodPicker.jsx'
 
 const MAX_TEXT = 600
 const MAX_DIFFERENCE = 140
+const SAVE_ERROR = 'Не удалось сохранить изменения. Попробуйте ещё раз.'
 
 export default function EntryForm({
   initialEntry = null,
@@ -18,18 +19,31 @@ export default function EntryForm({
   const [difference, setDifference] = useState(initialEntry?.difference ?? '')
   const [mood, setMood] = useState(initialEntry?.mood ?? null)
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
 
   const canSubmit = text.trim().length > 0
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (pending) return
+
     const cleanText = text.trim()
     if (!cleanText) {
       setError('Напишите хотя бы одну фразу о дне')
       return
     }
+
     setError('')
-    onSubmit({ text: cleanText, difference: difference.trim(), mood })
+    setPending(true)
+    try {
+      // Форма закрывается только после ответа сервера.
+      const saved = await onSubmit({ text: cleanText, difference: difference.trim(), mood })
+      if (!saved) setError(SAVE_ERROR)
+    } catch {
+      setError(SAVE_ERROR)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -82,7 +96,7 @@ export default function EntryForm({
         <Button
           type="submit"
           className="h-12 w-full rounded-full bg-[var(--color-accent)] text-[15px] font-semibold text-[var(--color-text-on-accent)] hover:opacity-90 disabled:bg-[var(--color-text-disabled)] disabled:opacity-100"
-          disabled={!canSubmit}
+          disabled={!canSubmit || pending}
         >
           {submitLabel}
         </Button>
