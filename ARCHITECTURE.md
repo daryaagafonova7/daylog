@@ -1,9 +1,9 @@
 # Архитектура: Дневник воспоминаний
 
-**Версия:** 1.3
+**Версия:** 1.4
 **Дата:** 13 декабря 2026
-**Статус:** актуально; описывает реализацию v1.11 (Supabase Auth, Postgres и RLS) и локальные тесты Vitest из v1.12
-**Связанные документы:** [PRD.md](PRD.md), [DESIGN.md](DESIGN.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md)
+**Статус:** актуально; описывает реализацию v1.11 (Supabase Auth, Postgres и RLS), локальные тесты Vitest из v1.12 и CI/публикацию на GitHub Pages из v1.13
+**Связанные документы:** [PRD.md](PRD.md), [DESIGN.md](DESIGN.md), [PLAN-v1.11.md](PLAN-v1.11.md), [PLAN-tests.md](PLAN-tests.md), [PLAN-deploy.md](PLAN-deploy.md), [README.md](README.md)
 
 ---
 
@@ -40,6 +40,18 @@ index.html
 
 `src/main.jsx` монтирует `App` в `#root`. `App` через `useAuth` ждёт `getSession()` и подписку на `onAuthStateChange`; пока идёт восстановление, ничего не рендерит, чтобы не мелькал экран входа. `DiaryApp` создаёт стейт записей через `useEntries(user.id)` и передаёт его вкладкам.
 
+### Сборка и публикация
+
+| Параметр | Локально | GitHub Actions / Pages |
+|---|---|---|
+| Команда сборки | `pnpm build` | `pnpm build` |
+| Папка | `dist/` | `dist/` |
+| `base` | `/` (по умолчанию) | `/daylog/` через `DAYLOG_BASE` |
+| Переменные Supabase | `.env.local` | repository Variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| Публикация | нет | `actions/deploy-pages`, только push в `main` после тестов и сборки |
+
+Публичный адрес: https://daryaagafonova7.github.io/daylog/. Workflow — `.github/workflows/ci-cd.yml`.
+
 ---
 
 ## 3. Части приложения
@@ -68,6 +80,7 @@ index.html
 | Лимиты полей | `src/lib/entryLimits.js` | Константы 600/140, `trim` и проверка непустого текста |
 | Ошибки Auth | `src/lib/authErrors.js` | Русские тексты ошибок Supabase Auth без импорта клиента |
 | Тесты | `src/**/*.test.js(x)`, `vitest.config.js`, `test/setup.js` | Локальные unit/component-проверки без Supabase и ключей |
+| CI/CD | `.github/workflows/ci-cd.yml` | Тесты и сборка на pull request; публикация `dist/` на GitHub Pages после push в `main` |
 | Демо | `src/lib/demoData.js` | 14 демо-записей для массовой вставки |
 | UI-кит | `src/components/ui/*.jsx` | Сгенерированные компоненты shadcn/ui |
 | Стили | `src/styles.css` | Токены DESIGN, Tailwind, стикеры, карточки, свечение |
@@ -233,8 +246,8 @@ grant select, update on public.profiles to authenticated;
 | Часть | Где | Значение |
 |---|---|---|
 | Провайдер | Supabase Auth | Email + password |
-| URL проекта | `.env.local` | `VITE_SUPABASE_URL` (без `/rest/v1`) |
-| Публичный ключ | `.env.local` | `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| URL проекта | `.env.local`; на GitHub — Variables | `VITE_SUPABASE_URL` (без `/rest/v1`) |
+| Публичный ключ | `.env.local`; на GitHub — Variables | `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon, не secret) |
 | Клиент | `src/lib/supabase.js` | `createClient`, `detectSessionInUrl` включён |
 | Сессия | `localStorage` библиотеки | `sb-<ref>-auth-token`; приложение её не пишет |
 | Выход | `supabase.auth.signOut()` | Удаляет сессию; записи в базе остаются |
@@ -262,7 +275,9 @@ grant select, update on public.profiles to authenticated;
 
 ```
 [LoginScreen, «Забыл пароль»]
-  resetPasswordForEmail(email, { redirectTo: window.location.origin })
+  resetPasswordForEmail(email, {
+    redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href
+  })
         ▼
 [письмо Supabase]
   ссылка с токеном → приложение
@@ -282,7 +297,8 @@ grant select, update on public.profiles to authenticated;
 - экран нового пароля показывается **до** дневника, даже если сессия восстановления уже есть;
 - «Вернуться ко входу» вызывает `signOut()` и сбрасывает `recovery` — выход из тупика при устаревшей ссылке;
 - ссылка одноразовая; повторный переход показывает ошибку «Ссылка устарела. Запросите новое письмо…»;
-- для локальной разработки в Supabase должны быть Site URL `http://127.0.0.1:5173` и Redirect URLs с этим адресом.
+- `BASE_URL` учитывает подпапку: локально ссылка ведёт на `http://127.0.0.1:5173/`, на Pages — на `https://daryaagafonova7.github.io/daylog/`;
+- в Supabase должны быть Site URL `https://daryaagafonova7.github.io/daylog/` и Redirect URLs: `https://daryaagafonova7.github.io/daylog/**`, `http://127.0.0.1:5173/**`.
 
 ---
 
@@ -362,7 +378,8 @@ grant select, update on public.profiles to authenticated;
 - Состояние правки, диалогов и черновика не сохраняется между перезагрузками.
 - Обе вкладки всегда смонтированы; неактивная скрыта, поэтому черновик переживает переключение вкладок.
 - Дата обновляется раз в 30 секунд; в фоновой вкладке таймер может замедляться.
-- Роутера нет. Есть локальные unit/component-тесты Vitest (`pnpm test`) без настоящего Supabase и ключей; Playwright, smoke, E2E и RLS-проверки — после публикации по [PLAN-tests.md](PLAN-tests.md).
+- Роутера нет. Есть локальные unit/component-тесты Vitest (`pnpm test`) без настоящего Supabase и ключей; те же тесты и `pnpm build` выполняются в pull request на GitHub. Playwright, smoke, E2E и RLS-проверки — после публикации по [PLAN-tests.md](PLAN-tests.md).
+- Публикация — только GitHub Pages из workflow; локальный `pnpm build` использует `base: '/'`, поэтому проверять пути Pages нужно с `DAYLOG_BASE=/daylog/`.
 - Бандл вырос из-за `@supabase/supabase-js` (около 630 кБ минифицированного); код-сплиттинга пока нет.
 
 ---
@@ -387,4 +404,7 @@ grant select, update on public.profiles to authenticated;
 - [PRD.md](PRD.md) — продукт, сценарий, функции, данные.
 - [DESIGN.md](DESIGN.md) — визуальный стиль.
 - [PLAN-v1.11.md](PLAN-v1.11.md) — план перехода на Supabase и проверки.
+- [PLAN-tests.md](PLAN-tests.md) — план и реестр тестов.
+- [PLAN-deploy.md](PLAN-deploy.md) — CI и публикация на GitHub Pages.
+- [README.md](README.md) — локальный запуск и настройка `.env.local`.
 - [PLAN-v1.1.md](PLAN-v1.1.md) … [PLAN-v1.8.md](PLAN-v1.8.md) — предыдущие итерации.
