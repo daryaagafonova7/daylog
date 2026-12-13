@@ -50,7 +50,7 @@ index.html
 | Переменные Supabase | `.env.local` | repository Variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
 | Публикация | нет | `actions/deploy-pages`, только push в `main` после тестов и сборки |
 
-Публичный адрес: https://daryaagafonova7.github.io/daylog/. Workflow — `.github/workflows/ci-cd.yml`.
+Публичный адрес: https://daryaagafonova7.github.io/daylog/. Workflow — `.github/workflows/ci-cd.yml`; после deploy job `Smoke (Playwright)` (`pnpm test:smoke`, тесты в `tests/smoke/`) проверяет опубликованный сайт тестовым аккаунтом из секретов.
 
 ---
 

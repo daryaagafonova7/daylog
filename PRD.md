@@ -120,7 +120,7 @@
 - **Запуск:** через встроенный в среду Node — `node ...\pnpm.mjs dev`, адрес `http://127.0.0.1:5173`.
 - **Тесты:** локальные unit/component-тесты на Vitest (`pnpm test`); без настоящего Supabase, ключей и сети. Сейчас покрыты даты, лимиты и нормализация полей формы, перевод ошибок входа и поведение `EntryForm`. Playwright, smoke, RLS и E2E — после публикации по [PLAN-tests.md](PLAN-tests.md).
 - **CI:** GitHub Actions `.github/workflows/ci-cd.yml`; в pull request в `main` выполняются `pnpm test` и `pnpm build`, публикация на GitHub Pages в pull request не выполняется.
-- **Публикация:** push/merge в `main` после успешных тестов и сборки выкладывает `dist/` на GitHub Pages: https://daryaagafonova7.github.io/daylog/. В CI задаётся `DAYLOG_BASE=/daylog/`, локально `base` остаётся `/`. Папка сборки — `dist/`.
+- **Публикация:** push/merge в `main` после успешных тестов и сборки выкладывает `dist/` на GitHub Pages: https://daryaagafonova7.github.io/daylog/. В CI задаётся `DAYLOG_BASE=/daylog/`, локально `base` остаётся `/`. Папка сборки — `dist/`. После успешной публикации job `Smoke (Playwright)` проверяет живой сайт тестовым аккаунтом из секретов.
 
 ## 8. Четыре проверки результата
 
